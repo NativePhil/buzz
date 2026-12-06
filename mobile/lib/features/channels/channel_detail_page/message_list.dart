@@ -51,6 +51,9 @@ class _MessageList extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final handoff = useAgentReplyHandoffs(channelId, inlineTyping, allMessages);
     final displayedTyping = handoff.typing;
+    // Keep the frame subscription alive for the whole channel, not only while
+    // the newest row is built, so the first tokens are not dropped.
+    final assistantStream = ref.watch(assistantStreamProvider(channelId));
     final appView = View.of(context);
     final localSendAnimations = ref.watch(
       localMessageSendAnimationProvider(channelId),
@@ -1027,6 +1030,13 @@ class _MessageList extends HookConsumerWidget {
                             restoreComposerFocus: restoreComposerFocus,
                           ),
                         ],
+                        if (index == 0)
+                          StreamingReplyBubble(
+                            view: assistantStream,
+                            onReply: (text) => ref
+                                .read(sendMessageProvider)
+                                .call(channelId: channelId, content: text),
+                          ),
                         if (index == 0 &&
                             (displayedTyping.isNotEmpty ||
                                 TypingMotionPreview.enabled))

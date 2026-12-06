@@ -35,6 +35,12 @@ export const KIND_APPROVAL_REQUEST = 46010;
 export const KIND_MEMBER_ADDED_NOTIFICATION = 44100;
 export const KIND_MEMBER_REMOVED_NOTIFICATION = 44101;
 export const KIND_TYPING_INDICATOR = 20002;
+/** Ephemeral partial reply. Content is `{"ref","seq","chunk"}`. Not stored. */
+export const KIND_GENUI_FRAME = 29009;
+/** Tool action waiting for the owner. See docs/omni/tool-approval.md. */
+export const KIND_TOOL_APPROVAL_REQUEST = 46040;
+/** Owner's signed approve or deny for KIND_TOOL_APPROVAL_REQUEST. */
+export const KIND_TOOL_APPROVAL_RESPONSE = 46041;
 export const KIND_PRESENCE_UPDATE = 20001;
 export const KIND_HUDDLE_REACTION = 24810;
 export const KIND_HUDDLE_STARTED = 48100;

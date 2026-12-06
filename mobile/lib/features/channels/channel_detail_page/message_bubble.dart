@@ -58,6 +58,7 @@ class _MessageBubble extends HookConsumerWidget {
     // Watch only this user's profile to avoid rebuilding on unrelated cache changes.
     final pk = message.pubkey.toLowerCase();
     final ownMessage = currentPubkey?.toLowerCase() == pk;
+    final citation = readMnemeCitation(message.content, ownMessage: ownMessage);
     final profile =
         ref.watch(userCacheProvider.select((cache) => cache[pk])) ??
         ref.read(userCacheProvider.notifier).get(pk);
@@ -339,86 +340,115 @@ class _MessageBubble extends HookConsumerWidget {
                                         ],
                                       ),
                                     ),
+                                  if (citation.showLabel)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: Grid.quarter,
+                                      ),
+                                      child: Text(
+                                        'Mneme',
+                                        key: ValueKey(
+                                          'mneme-label-${message.id}',
+                                        ),
+                                        style: context.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: context
+                                                  .colors
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
                                   AgentReplyHandoff(
                                     key: ValueKey(
                                       'reply-handoff-${message.id}',
                                     ),
                                     animate: typingHandoff,
-                                    child: MessageContent(
-                                      key: swipeContentKey,
-                                      content: message.content,
-                                      bubble: true,
-                                      hasReactions:
-                                          message.reactions.isNotEmpty ||
-                                          replyFooter != null,
-                                      bubbleEnd: showAvatar,
-                                      bubbleStart: showAuthor,
-                                      ownMessage: ownMessage,
-                                      trimTrailingSpacing: endsDay,
-                                      mentionNames: resolvedMentionNames,
-                                      mentionLabels: mentionLabels,
-                                      agentMentionPubkeys: agentMentionPubkeys,
-                                      channelNames: channelNames,
-                                      tags: message.tags,
-                                      baseStyle: messageBodyTextStyle.copyWith(
-                                        color: context.colors.onSurface,
-                                      ),
-                                      scaleEmojiOnly: true,
-                                      mediaCarouselTrailingOverflow:
-                                          Grid.gutter,
-                                      onMediaReply: allMessages == null
-                                          ? null
-                                          : () {
-                                              if (!context.mounted) return;
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) =>
-                                                      ThreadDetailPage(
-                                                        threadHead: message,
-                                                        allMessages:
-                                                            allMessages!,
-                                                        channelId:
-                                                            currentChannelId,
-                                                        currentPubkey:
-                                                            currentPubkey,
-                                                        isMember: isMember,
-                                                        isArchived: isArchived,
-                                                      ),
-                                                ),
-                                              );
-                                            },
-                                      onMediaMore: (viewerContext, imageUrl) =>
-                                          showImageActions(
-                                            context: viewerContext,
-                                            ref: ref,
-                                            message: message,
-                                            channelId: currentChannelId,
-                                            imageUrl: imageUrl,
-                                            canManageMessage: canManageMessage,
-                                            onDeleted: () {
-                                              if (viewerContext.mounted) {
-                                                Navigator.of(
-                                                  viewerContext,
-                                                ).maybePop();
-                                              }
-                                            },
-                                          ),
-                                      onChannelTap: (channelId) {
-                                        openChannelLink(
-                                          context: context,
-                                          ref: ref,
-                                          channelId: channelId,
-                                          currentChannelId: currentChannelId,
-                                        );
-                                      },
-                                      onMentionTap: (pubkey) =>
-                                          showUserProfileSheet(
-                                            context,
-                                            pubkey,
-                                            names: channelIdentityNamesProvider(
-                                              currentChannelId,
+                                    child: _bubbleBody(
+                                      ref: ref,
+                                      message: message,
+                                      channelId: currentChannelId,
+                                      markdown: MessageContent(
+                                        key: swipeContentKey,
+                                        content: citation.body,
+                                        bubble: true,
+                                        hasReactions:
+                                            message.reactions.isNotEmpty ||
+                                            replyFooter != null,
+                                        bubbleEnd: showAvatar,
+                                        bubbleStart: showAuthor,
+                                        ownMessage: ownMessage,
+                                        trimTrailingSpacing: endsDay,
+                                        mentionNames: resolvedMentionNames,
+                                        mentionLabels: mentionLabels,
+                                        agentMentionPubkeys:
+                                            agentMentionPubkeys,
+                                        channelNames: channelNames,
+                                        tags: message.tags,
+                                        baseStyle: messageBodyTextStyle
+                                            .copyWith(
+                                              color: context.colors.onSurface,
                                             ),
-                                          ),
+                                        scaleEmojiOnly: true,
+                                        mediaCarouselTrailingOverflow:
+                                            Grid.gutter,
+                                        onMediaReply: allMessages == null
+                                            ? null
+                                            : () {
+                                                if (!context.mounted) return;
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder: (_) =>
+                                                        ThreadDetailPage(
+                                                          threadHead: message,
+                                                          allMessages:
+                                                              allMessages!,
+                                                          channelId:
+                                                              currentChannelId,
+                                                          currentPubkey:
+                                                              currentPubkey,
+                                                          isMember: isMember,
+                                                          isArchived:
+                                                              isArchived,
+                                                        ),
+                                                  ),
+                                                );
+                                              },
+                                        onMediaMore:
+                                            (viewerContext, imageUrl) =>
+                                                showImageActions(
+                                                  context: viewerContext,
+                                                  ref: ref,
+                                                  message: message,
+                                                  channelId: currentChannelId,
+                                                  imageUrl: imageUrl,
+                                                  canManageMessage:
+                                                      canManageMessage,
+                                                  onDeleted: () {
+                                                    if (viewerContext.mounted) {
+                                                      Navigator.of(
+                                                        viewerContext,
+                                                      ).maybePop();
+                                                    }
+                                                  },
+                                                ),
+                                        onChannelTap: (channelId) {
+                                          openChannelLink(
+                                            context: context,
+                                            ref: ref,
+                                            channelId: channelId,
+                                            currentChannelId: currentChannelId,
+                                          );
+                                        },
+                                        onMentionTap: (pubkey) =>
+                                            showUserProfileSheet(
+                                              context,
+                                              pubkey,
+                                              names:
+                                                  channelIdentityNamesProvider(
+                                                    currentChannelId,
+                                                  ),
+                                            ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -499,28 +529,87 @@ class _UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const size = messageAvatarSize;
-    final initial =
-        profile?.initial ?? (pubkey.isNotEmpty ? pubkey[0].toUpperCase() : '?');
+    final named = profile?.displayName?.trim();
+    final initial = named != null && named.isNotEmpty
+        ? named[0].toUpperCase()
+        : null;
     final avatarUrl = profile?.avatarUrl;
 
     return AvatarImage(
       imageUrl: avatarUrl,
       radius: size / 2,
       backgroundColor: context.controlSurface,
-      fallback: Text(
-        initial,
-        style:
-            (size > 28
-                    ? context.textTheme.labelMedium
-                    : context.textTheme.labelSmall)
-                ?.copyWith(
-                  color: context.colors.onPrimaryContainer,
-                  fontWeight: FontWeight.w600,
-                ),
-      ),
+      fallback: initial == null
+          ? Icon(
+              Icons.person_outline,
+              size: size * 0.55,
+              color: context.colors.onPrimaryContainer,
+            )
+          : Text(
+              initial,
+              style:
+                  (size > 28
+                          ? context.textTheme.labelMedium
+                          : context.textTheme.labelSmall)
+                      ?.copyWith(
+                        color: context.colors.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+            ),
       isAgent: isAgent,
     );
   }
+}
+
+Widget _bubbleBody({
+  required WidgetRef ref,
+  required TimelineMessage message,
+  required String channelId,
+  required Widget markdown,
+}) {
+  final approval = parseToolApprovalRequest(
+    eventId: message.id,
+    kind: message.kind,
+    content: message.content,
+    tags: message.tags,
+  );
+  if (approval != null) return ToolApprovalCard(request: approval);
+  final programTag = _openUiProgram(message.tags);
+  if (programTag != null) {
+    final program = parseOpenUiProgram(programTag.$1, digest: programTag.$2);
+    if (program != null) {
+      return OpenUiView(
+        root: program,
+        onReply: (text) => ref
+            .read(sendMessageProvider)
+            .call(channelId: channelId, content: text),
+      );
+    }
+  }
+  return markdown;
+}
+
+/// `ui-program` text and optional digest when the message carries
+/// `["ui", "openui-lang", "omni@1.0.0"]`.
+(String, String?)? _openUiProgram(List<List<String>> tags) {
+  String? format;
+  String? library;
+  String? program;
+  String? digest;
+  for (final tag in tags) {
+    if (tag.isEmpty) continue;
+    if (tag.first == 'ui' && tag.length >= 3) {
+      format = tag[1];
+      library = tag[2];
+    } else if (tag.first == 'ui-program' && tag.length >= 2) {
+      program = tag[1];
+    } else if (tag.first == 'ui-digest' && tag.length >= 2) {
+      digest = tag[1];
+    }
+  }
+  if (format != 'openui-lang' || library != omniOpenUiLibrary) return null;
+  if (program == null || program.isEmpty) return null;
+  return (program, digest);
 }
 
 IconData channelIcon(Channel channel) {

@@ -45,6 +45,12 @@ import { resolveSnapshotSharedBy } from "@/features/messages/lib/snapshotSharedB
 import { resolveMentionProps } from "@/shared/lib/resolveMentionNames";
 import type { VideoReviewContext } from "@/shared/ui/VideoPlayer";
 import { VideoReviewCommentMarkdown } from "@/shared/ui/VideoReviewCommentMarkdown";
+import { OmniGenUiView } from "@/shared/ui/markdown/OmniGenUiView";
+import {
+  openUiProgramFromTags,
+  visibleMessageBody,
+} from "@/shared/ui/markdown/omniGenuiProgram";
+import { parseToolApprovalRequest, ToolApprovalCard } from "./ToolApprovalCard";
 import { MessageActionBar } from "./MessageActionBar";
 import { editMessage } from "@/shared/api/tauri";
 import { hasLinkPreviewSuppression } from "@/features/messages/lib/formatTimelineMessages";
@@ -428,38 +434,66 @@ export const MessageRow = React.memo(
             );
           }
 
+          const ownMessage =
+            normalizePubkey(message.pubkey ?? "") ===
+            normalizePubkey(currentPubkey ?? "");
+          const visible = visibleMessageBody(message.body, ownMessage);
+          const approval = parseToolApprovalRequest(message);
+          if (approval) return <ToolApprovalCard request={approval} />;
+          const program = openUiProgramFromTags(message.tags);
+          if (program) {
+            return (
+              <div>
+                {visible.showMneme ? (
+                  <p className="mb-1 text-xs text-muted-foreground">Mneme</p>
+                ) : null}
+                <OmniGenUiView
+                  program={program.program}
+                  digest={program.digest}
+                  fallback={visible.body}
+                  channelId={channelId}
+                />
+              </div>
+            );
+          }
+
           return (
-            <VideoReviewCommentMarkdown
-              channelNames={channelNames}
-              className={cn(
-                "max-w-full text-message",
-                emojiOnly &&
-                  "text-4xl leading-tight [&_p]:leading-tight [&_img[data-custom-emoji]]:h-[1.45em] [&_img[data-custom-emoji]]:align-middle [&_button:has(img[data-custom-emoji])]:align-middle",
-              )}
-              // Only pass the author pubkey for agent-authored messages so
-              // config-nudge cards can authenticate the sender. Uses the
-              // raw event signer (signerPubkey), not a relay-delegated display
-              // author, because the agent itself must have signed the card.
-              configNudgeAuthorPubkey={getConfigNudgeAuthorPubkey(
-                message,
-                isKnownAgentPubkey,
-              )}
-              content={message.body}
-              messageId={message.id}
-              linkPreviewsSuppressed={linkPreviewsSuppressed}
-              linkPreviewTags={message.tags}
-              leadingInlineContent={agentAddressPrefix}
-              onRemoveLinkPreviewsForEveryone={removeLinkPreviewsForEveryone}
-              customEmoji={customEmoji}
-              imetaByUrl={imetaByUrl}
-              agentMentionPubkeysByName={agentMentionPubkeysByName}
-              mentionNames={mentionNames}
-              mentionPubkeysByName={mentionPubkeysByName}
-              searchQuery={searchQuery}
-              snapshotSharedBy={snapshotSharedBy}
-              videoReviewCommentRootId={videoReviewCommentRootId}
-              videoReviewContext={videoReviewContext}
-            />
+            <div>
+              {visible.showMneme ? (
+                <p className="mb-1 text-xs text-muted-foreground">Mneme</p>
+              ) : null}
+              <VideoReviewCommentMarkdown
+                channelNames={channelNames}
+                className={cn(
+                  "max-w-full text-message",
+                  emojiOnly &&
+                    "text-4xl leading-tight [&_p]:leading-tight [&_img[data-custom-emoji]]:h-[1.45em] [&_img[data-custom-emoji]]:align-middle [&_button:has(img[data-custom-emoji])]:align-middle",
+                )}
+                // Only pass the author pubkey for agent-authored messages so
+                // config-nudge cards can authenticate the sender. Uses the
+                // raw event signer (signerPubkey), not a relay-delegated display
+                // author, because the agent itself must have signed the card.
+                configNudgeAuthorPubkey={getConfigNudgeAuthorPubkey(
+                  message,
+                  isKnownAgentPubkey,
+                )}
+                content={visible.body}
+                messageId={message.id}
+                linkPreviewsSuppressed={linkPreviewsSuppressed}
+                linkPreviewTags={message.tags}
+                leadingInlineContent={agentAddressPrefix}
+                onRemoveLinkPreviewsForEveryone={removeLinkPreviewsForEveryone}
+                customEmoji={customEmoji}
+                imetaByUrl={imetaByUrl}
+                agentMentionPubkeysByName={agentMentionPubkeysByName}
+                mentionNames={mentionNames}
+                mentionPubkeysByName={mentionPubkeysByName}
+                searchQuery={searchQuery}
+                snapshotSharedBy={snapshotSharedBy}
+                videoReviewCommentRootId={videoReviewCommentRootId}
+                videoReviewContext={videoReviewContext}
+              />
+            </div>
           );
         }
       }

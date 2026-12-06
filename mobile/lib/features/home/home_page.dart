@@ -14,6 +14,7 @@ import '../../shared/widgets/concentric_sheet_surface.dart';
 import '../../shared/widgets/directional_transition_scope.dart';
 import '../../shared/widgets/mobile_tab_footer_backdrop.dart';
 import '../activity/activity_page.dart';
+import '../profile/display_name_prompt.dart';
 import '../channels/channels_page.dart';
 import '../search/search_page.dart';
 
@@ -216,6 +217,7 @@ class HomePage extends HookConsumerWidget {
                           ),
                     ),
                   ),
+                  const DisplayNamePrompt(),
                 ],
               ),
             ),

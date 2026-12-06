@@ -510,6 +510,8 @@ pub const KIND_PRESENCE_UPDATE: u32 = 20001;
 pub const KIND_PAIRING: u32 = 24134;
 /// Ephemeral: typing indicator for a channel.
 pub const KIND_TYPING_INDICATOR: u32 = 20002;
+/// Ephemeral: one partial reply frame (`{"ref","seq","chunk"}`). Never stored.
+pub const KIND_GENUI_FRAME: u32 = 29009;
 /// Ephemeral: an owner's presence for its agents. Content is the status, each
 /// `p` tag names one agent the signer owns. Never the signer's own presence.
 pub const KIND_AGENT_PRESENCE: u32 = 20003;
@@ -612,6 +614,11 @@ pub const KIND_WORKFLOW_TRIGGER: u32 = 46020;
 pub const KIND_APPROVAL_GRANT: u32 = 46030;
 /// Deny pending approval.
 pub const KIND_APPROVAL_DENY: u32 = 46031;
+/// Omni tool call waiting for the owner. Stored channel event. See
+/// `docs/omni/tool-approval.md`. Not a workflow approval (46030/46031).
+pub const KIND_TOOL_APPROVAL_REQUEST: u32 = 46040;
+/// Owner's signed approve or deny for [`KIND_TOOL_APPROVAL_REQUEST`].
+pub const KIND_TOOL_APPROVAL_RESPONSE: u32 = 46041;
 /// A workflow was triggered by a matching event.
 pub const KIND_WORKFLOW_TRIGGERED: u32 = 46001;
 /// A workflow step began execution.
@@ -749,6 +756,7 @@ pub const ALL_KINDS: &[u32] = &[
     KIND_THREAD_WINDOW_BOUNDS,
     KIND_PRESENCE_UPDATE,
     KIND_TYPING_INDICATOR,
+    KIND_GENUI_FRAME,
     KIND_AGENT_PRESENCE,
     KIND_HUDDLE_REACTION,
     KIND_BLOSSOM_AUTH,
@@ -794,6 +802,8 @@ pub const ALL_KINDS: &[u32] = &[
     KIND_WORKFLOW_TRIGGER,
     KIND_APPROVAL_GRANT,
     KIND_APPROVAL_DENY,
+    KIND_TOOL_APPROVAL_REQUEST,
+    KIND_TOOL_APPROVAL_RESPONSE,
     KIND_WORKFLOW_TRIGGERED,
     KIND_WORKFLOW_STEP_STARTED,
     KIND_WORKFLOW_STEP_COMPLETED,
@@ -973,6 +983,15 @@ mod tests {
     fn nip43_membership_snapshot_is_relay_only() {
         assert!(is_relay_only_kind(KIND_NIP43_MEMBERSHIP_LIST));
         assert!(!is_relay_only_kind(KIND_NIP43_LEAVE_REQUEST));
+    }
+
+    #[test]
+    fn tool_approval_kinds_are_stored_and_frames_are_ephemeral() {
+        assert!(!is_ephemeral(KIND_TOOL_APPROVAL_REQUEST));
+        assert!(!is_ephemeral(KIND_TOOL_APPROVAL_RESPONSE));
+        assert!(!is_command_kind(KIND_TOOL_APPROVAL_REQUEST));
+        assert!(!is_command_kind(KIND_TOOL_APPROVAL_RESPONSE));
+        assert!(is_ephemeral(KIND_GENUI_FRAME));
     }
 
     #[test]

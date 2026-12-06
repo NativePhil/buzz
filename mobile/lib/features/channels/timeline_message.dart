@@ -198,6 +198,10 @@ class TimelineMessage {
   /// Root event ID of the thread (null for top-level messages).
   final String? rootId;
 
+  /// Nostr kind. Defaults to a channel message for callers that predate
+  /// tool-approval rows.
+  final int kind;
+
   const TimelineMessage({
     required this.id,
     required this.pubkey,
@@ -211,6 +215,7 @@ class TimelineMessage {
     this.reactions = const [],
     this.parentId,
     this.rootId,
+    this.kind = EventKind.streamMessage,
   });
 
   /// Attachment messages stay visually distinct from surrounding messages,
@@ -521,7 +526,8 @@ List<TimelineMessage> formatTimeline(
 
     if (event.kind == EventKind.streamMessage ||
         event.kind == EventKind.streamMessageV2 ||
-        event.kind == EventKind.streamMessageDiff) {
+        event.kind == EventKind.streamMessageDiff ||
+        event.kind == EventKind.toolApprovalRequest) {
       final edit = edits[event.id];
       final effectiveTags = edit?.tags ?? event.tags;
       // Include both notify (`p`) and reference-only (`mention`) tags —
@@ -543,6 +549,7 @@ List<TimelineMessage> formatTimeline(
           reactions: reactionsFor(event.id),
           parentId: threadRef.parentId,
           rootId: threadRef.rootId,
+          kind: event.kind,
         ),
       );
     }

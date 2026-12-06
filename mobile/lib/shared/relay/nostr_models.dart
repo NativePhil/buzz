@@ -24,6 +24,17 @@ abstract final class EventKind {
   static const nip29DeleteEvent = 9005;
   static const presenceUpdate = 20001;
   static const typingIndicator = 20002;
+
+  /// Ephemeral OpenUI / reply stream frame. Content is `{"ref","seq","chunk"}`.
+  /// Relays do not store this kind. See docs/omni/tool-approval.md for the
+  /// stored approval kinds that travel with the same chat.
+  static const genuiFrame = 29009;
+
+  /// A tool action is waiting for the owner to approve or deny it.
+  static const toolApprovalRequest = 46040;
+
+  /// The owner's signed approve or deny for [toolApprovalRequest].
+  static const toolApprovalResponse = 46041;
   static const auth = 22242;
   static const agentObserverFrame = 24200;
   static const huddleReaction = 24810;
@@ -69,6 +80,7 @@ abstract final class EventKind {
     streamMessageEdit, // 40003
     streamMessageDiff, // 40008
     systemMessage, // 40099
+    toolApprovalRequest, // 46040
     huddleStarted, // 48100 — visible huddle session row
     huddleParticipantJoined, // 48101 — huddle lifecycle metadata
     huddleParticipantLeft, // 48102 — huddle lifecycle metadata
@@ -97,6 +109,7 @@ abstract final class EventKind {
     jobError,
     huddleStarted,
     huddleEnded,
+    toolApprovalRequest,
   ];
 }
 
